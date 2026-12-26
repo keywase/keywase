@@ -1,0 +1,52 @@
+KEYWASE EDITING SOUND ADDITIONS — 2026-09-21
+
+The original 20 Kenney sounds and their IDs/files are unchanged.
+15 additional WAV files supplement them; no Motion Array assets are bundled.
+Editing Essentials is a 20-item shortcut (15 new + 5 original), not a popularity ranking.
+
+Ten source recordings, each independently verified as CC0 on its author's Freesound page:
+
+edit-whoosh: Whoosh stereo light (transition), xkeril
+https://freesound.org/people/xkeril/sounds/701104/
+edit-whoosh-fast: FastWhoosh.wav, Psykoosiossi
+https://freesound.org/people/Psykoosiossi/sounds/400372/
+edit-noise-sweep: transition3.wav, ondrosik
+https://freesound.org/people/ondrosik/sounds/262014/
+edit-riser: DSGNRise_Riser01_InMotionAudio_FREESampleSunday.wav, InMotionAudio
+https://freesound.org/people/InMotionAudio/sounds/676333/
+edit-riser-impact: Riser Hit sfx 024.wav, AudioPapkin
+https://freesound.org/people/AudioPapkin/sounds/511876/
+edit-impact: DSGNStngr_basic trailer boom impact, harrisonlace
+https://freesound.org/people/harrisonlace/sounds/816376/
+edit-impact-short: Sound Design Elements Impact SFX PS 022, AudioPapkin
+https://freesound.org/people/AudioPapkin/sounds/757898/
+edit-sub-drop: Synth Bass Drop Impact, AlexLane
+https://freesound.org/people/AlexLane/sounds/475005/
+edit-downlifter: downlifter 2.wav, reathance
+https://freesound.org/people/reathance/sounds/482146/
+edit-reverse-cymbal: reverse cymbal.wav, John Rayson
+https://freesound.org/people/John%20Rayson/sounds/23127/
+
+Files obtained from the public MP3 distribution linked by MixClap:
+https://www.mixclap.com/en/blog/transition-sound-effects
+https://www.mixclap.com/transitionEffects/{whoosh,whoosh-fast,noise-sweep,riser,riser-impact,impact,impact-short,sub-drop,downlifter,reverse-cymbal}.mp3
+These are converted MP3 distributions, not the original lossless Freesound WAV masters.
+None of MixClap's separately labeled proprietary originals were selected.
+
+Two clearly identified derivatives:
+edit-whoosh-reverse: xkeril whoosh, reversed.
+edit-swish: Psykoosiossi FastWhoosh, played at 1.25x rate (shorter/higher pitch).
+
+Three additional Kenney Interface Sounds (CC0):
+edit-pop-02 = drop_003.ogg; edit-pop-03 = drop_004.ogg; edit-click-02 = click_003.ogg
+https://kenney.nl/assets/interface-sounds
+
+License: Creative Commons Zero 1.0
+https://creativecommons.org/publicdomain/zero/1.0/
+Names and links above preserve provenance; attribution is appreciated, not required by CC0.
+
+Preparation: 48kHz stereo 16-bit PCM WAV, 0.5 gain and 40ms trailing padding.
+Reproducible conversions: AuditChecks/prepare-editor-sounds.sh
+No AI-generated recordings, runtime sound service, account, or payment dependency.
+Quality checks: decodability, channel format, nonzero signal and no sample clipping.
+Subjective listening and suitability in the user's edit remain to be tested.

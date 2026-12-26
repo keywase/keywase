@@ -1,0 +1,17 @@
+Keywase built-in sound effects
+
+Source: Kenney (www.kenney.nl)
+Interface Sounds 1.0: https://kenney.nl/assets/interface-sounds
+Impact Sounds 1.0: https://kenney.nl/assets/impact-sounds
+License for both packs: Creative Commons Zero (CC0 1.0)
+https://creativecommons.org/publicdomain/zero/1.0/
+
+The source archives identify these sounds as CC0, free for personal,
+educational and commercial projects. Attribution is not mandatory.
+Thank you to Kenney for making these resources available.
+
+Selected Ogg files were converted to 48 kHz stereo PCM WAV with 0.5 gain
+and 40 ms trailing silence to protect tails on a 25fps timeline.
+The exact source-to-library mapping is in SoundEffectLibrary.swift.
+The reproducible conversion is in AuditChecks/prepare-sounds.sh.
+These assets work offline. No external sound service or model is used.

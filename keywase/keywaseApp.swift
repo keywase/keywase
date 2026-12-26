@@ -1,17 +1,20 @@
-//
-//  keywaseApp.swift
-//  keywase
-//
-//  Created by Keywase  on 13/09/2026.
-//
-
 import SwiftUI
 
 @main
 struct keywaseApp: App {
+
     var body: some Scene {
-        WindowGroup {
+
+        Window("Keywase", id: "main-editor") {
             ContentView()
+                .frame(
+                    minWidth: 1100,
+                    minHeight: 700
+                )
         }
+        .defaultSize(
+            width: 1400,
+            height: 850
+        )
     }
 }

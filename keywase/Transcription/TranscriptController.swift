@@ -53,9 +53,7 @@ final class TranscriptController: ObservableObject {
         }
     }
 
-    /// Used by AI planning and future searchable-edit workflows. A cached
-    /// result returns immediately; otherwise callers await the same local
-    /// transcription path used by the Captions panel.
+    /// Reuse an on-device transcript when its language matches the request.
     func transcriptForAnalysis(
         _ media: MediaAsset,
         language: TranscriptLanguage = .automatic,

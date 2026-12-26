@@ -15,7 +15,6 @@ sources=(
   keywase/EditorCore/EditorCommand.swift
   keywase/EditorCore/EditorHistory.swift
   keywase/EditorCore/EditorUIState.swift
-  keywase/AI/AIEditPlan.swift
   keywase/EditorCore/SketchController.swift
   keywase/Timeline/TimelineClip.swift
   keywase/Timeline/VideoStyle.swift

@@ -83,40 +83,6 @@ extension RenderChecks {
         precondition(video[0].sourceStartTime == 10 && video[0].duration == 1)
         precondition(video[1].sourceStartTime == 12 && video[1].startTime == 1 && video[1].duration == 3)
         precondition(result.timeline.clips.filter { $0.track == .audio }.allSatisfy { $0.audio?.gainDB == -6 })
-        let sourceFragment = TimelineClip(mediaID: clip.mediaID, name: "Long source", icon: "film",
-            track: .video, startTime: 30, sourceStartTime: 300,
-            duration: 4.32, maximumDuration: 780)
-        precondition(abs(AISourceCutMapper.coveredSourceDuration(
-            mediaID: clip.mediaID, clips: [sourceFragment]) - 4.32) < 0.0001,
-            "A short timeline fragment was mistaken for full-source coverage")
-        let mappedSourceCuts = AISourceCutMapper.timelineCuts([
-            .init(start: 301, end: 303, reason: "pause", confidence: 0.9),
-            .init(start: 500, end: 502, reason: "outside fragment", confidence: 0.9)
-        ], mediaID: clip.mediaID, clips: [sourceFragment])
-        precondition(mappedSourceCuts.count == 1
-            && mappedSourceCuts[0].start == 31 && mappedSourceCuts[0].end == 33,
-            "Source cut coordinates were not mapped to the visible timeline fragment")
-        precondition(!AIEditAuthorization.permitsAutomaticApply("لا تقص، بس حلل"),
-            "A negated cut request authorized editing")
-        precondition(!AIEditAuthorization.permitsSourceRoughCut("احذف اللور ثيرد"),
-            "A lower-third deletion was misrouted to video rough cut")
-        let narrativeAnalysis = AIClipAnalysis(clipStart: 0, clipEnd: 8,
-            transcriptLocale: "ar", transcript: [
-                .init(timelineStart: 0.2, timelineEnd: 0.8, text: "مقدمة"),
-                .init(timelineStart: 1.0, timelineEnd: 1.5, text: "جيدة"),
-                .init(timelineStart: 2.5, timelineEnd: 3.0, text: "خطأ"),
-                .init(timelineStart: 3.1, timelineEnd: 3.5, text: "إعادة"),
-                .init(timelineStart: 3.6, timelineEnd: 4.0, text: "كلام"),
-                .init(timelineStart: 5.0, timelineEnd: 5.5, text: "نسخة")
-            ], usesWordTimings: true, silenceRanges: [], frames: [])
-        let narrative = AINarrativeCutValidator.validated(
-            AIEditPlan(summary: "retake", confidence: 0.9, cuts: [
-                .init(start: 2.4, end: 4.6,
-                    reason: "Remove abandoned wording before the good take", confidence: 0.9)
-            ]), analysis: narrativeAnalysis)
-        precondition(narrative.count == 1 && narrative[0].start < 2.5
-            && narrative[0].end > 4.0,
-            "A full-take removal did not snap to speech-safe boundaries")
         precondition(result.graphics.timelineGraphics.count == 2)
         precondition(Set(result.graphics.elements.map(\.id)).count == result.graphics.elements.count)
         let multipleCuts = TimelineRangeRemoval.apply([
@@ -128,44 +94,6 @@ extension RenderChecks {
             && multipleCuts.removedDuration == 2,
             "Multiple silence cuts must close every removed interval")
 
-        let unsafePlan = AIEditPlan(summary: "  Tighten pacing  ", confidence: 1.4, cuts: [
-            .init(start: -4, end: 0.01, reason: "Too short", confidence: 0.9),
-            .init(start: 0.83, end: 1.96, reason: "Pause", confidence: 1.2),
-            .init(start: 1.5, end: 2.4, reason: "Overlaps", confidence: 0.7),
-            .init(start: 4.2, end: 8, reason: "Past clip", confidence: -0.2)
-        ])
-        let safePlan = AIEditPlanValidator.validated(unsafePlan, for: clip)
-        precondition(safePlan.summary == "Tighten pacing" && safePlan.confidence == 1)
-        precondition(safePlan.cuts.count == 2, "Invalid or overlapping AI cuts were accepted")
-        precondition(safePlan.cuts[0].start == 0.84 && safePlan.cuts[0].end == 1.96)
-        precondition(safePlan.cuts[0].confidence == 1)
-        precondition(safePlan.cuts[1].start == 4.2 && safePlan.cuts[1].end == 5)
-        let eraseEverything = AIEditPlan(summary: "Bad", confidence: 1, cuts: [
-            .init(start: 0, end: 5, reason: "Delete all", confidence: 1)
-        ])
-        precondition(AIEditPlanValidator.validated(eraseEverything, for: clip).cuts.isEmpty,
-            "AI was allowed to erase the entire analyzed clip")
-        let wordTimed = AIClipAnalysis(
-            clipStart: 0, clipEnd: 5, transcriptLocale: "ar",
-            transcript: [AITranscriptExcerpt(timelineStart: 1, timelineEnd: 1.32, text: "أمم")],
-            usesWordTimings: true, silenceRanges: [], frames: []
-        )
-        let cleanFiller = AIEditPlan(summary: "Remove filler", confidence: 0.9, cuts: [
-            .init(start: 1, end: 1.31, reason: "Isolated filler", confidence: 0.9)
-        ])
-        let cleanPlan = AIEditPlanValidator.validated(cleanFiller, for: clip, analysis: wordTimed)
-        precondition(cleanPlan.cuts.count == 1 && cleanPlan.cuts[0].end == 1.32,
-            "Word boundary rounding discarded a clean filler cut")
-        let damagedWord = AIEditPlan(summary: "Bad cut", confidence: 0.9, cuts: [
-            .init(start: 1.12, end: 1.32, reason: "Truncates filler", confidence: 0.9)
-        ])
-        precondition(AIEditPlanValidator.validated(damagedWord, for: clip, analysis: wordTimed).cuts.isEmpty,
-            "AI cut crossed a spoken word")
-        precondition(AIEditAuthorization.permitsAutomaticApply("حلل المقطع وقص التكرار"))
-        precondition(!AIEditAuthorization.permitsAutomaticApply("ليش قصيت الكلام هنا؟"))
-        precondition(!AIEditAuthorization.permitsAutomaticApply("حلل المقطع واقترح قصات"))
-        precondition(AIEditAuthorization.isApprovalOfExistingProposal("نفذها"))
-        precondition(!AIEditAuthorization.isApprovalOfExistingProposal("قص السكوت في المقطع"))
         let multiController = EditorTimelineController(initialState: timeline)
         multiController.selectClips([clip.id, audio.id])
         precondition(multiController.selectedClipCount == 2)
@@ -181,7 +109,7 @@ extension RenderChecks {
             redo: { controller.restore(result.timeline); graphicController.restore(result.graphics) })
         undo.undo(); precondition(controller.projectSnapshot == timeline && graphicController.document == full)
         undo.redo(); precondition(controller.projectSnapshot == result.timeline && graphicController.document == result.graphics)
-        print("PASS: sketch-derived proportions/rules; ambiguous-input protection; entrance/exit; split continuity; silence padding/peaks; synchronized ripple + one Undo; guarded AI plans")
+        print("PASS: sketch-derived proportions/rules; ambiguous-input protection; entrance/exit; split continuity; silence padding/peaks; synchronized ripple + one Undo")
     }
 
     static func silenceChecks(at output: URL) async throws {

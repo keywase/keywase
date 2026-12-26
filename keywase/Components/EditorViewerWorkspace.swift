@@ -7,7 +7,6 @@ struct EditorViewerWorkspace<ExportControls: View>: View {
   let timelineController: EditorTimelineController
   let previewController: MediaPlaybackController
   let sketchController: SketchController
-  @ObservedObject var aiCommandController: AICommandController
   let isTimelineContext: Bool
   let isCompositionReady: Bool
   let projectSettings: ProjectSettings
@@ -17,9 +16,6 @@ struct EditorViewerWorkspace<ExportControls: View>: View {
   let onShowSelection: () -> Void
   let togglePlayback: () -> Void
   let seek: (Double) -> Void
-  let submitAICommand: (String) -> Void
-  let reviewAIProposal: () -> Void
-  let applyAIProposal: () -> Void
   @State private var showsStudioDesigns = true
 
   var body: some View {
@@ -103,14 +99,6 @@ struct EditorViewerWorkspace<ExportControls: View>: View {
         previewCanvas
           .padding(.horizontal, 20)
         EditorTransportControls(previewController: previewController, togglePlayback: togglePlayback, seek: seek)
-        AICommandBar(
-          controller: aiCommandController,
-          enterSketchMode: { enterCreativeMode(.pencil) },
-          submit: submitAICommand
-        )
-          .transition(.opacity)
-          .padding(.horizontal, 20)
-          .padding(.bottom, 14)
       }
     }
     .frame(

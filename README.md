@@ -1,103 +1,102 @@
 # Keywase
 
-**A native macOS video editor with a multitrack timeline, on-device Arabic and English transcription, and optional AI rough cuts.**
+**A native macOS video editor with a multitrack timeline, on-device transcription, and motion graphics you can sketch over a paused frame.**
 
-You’re cutting an interview. The guest starts the same answer three times. You want the last take, the breath before it, and a name card that disappears just before the camera cuts away. In Keywase you can delegate the first pass, bring back two frames by hand, and draw the title’s position directly over the shot.
+![Keywase editing a mountain interview with four source clips, the guest’s name on the Graphics track, a sound cue on the Audio track, and the clip inspector open](./docs/screenshots/workspace.jpg)
 
-**Prototype** · macOS 26.5+ · Apple silicon · SwiftUI · AVFoundation · Core Image
+**Working prototype** · Apple silicon · macOS 26.5+ · SwiftUI · AVFoundation · Core Image
 
-[بالعربي](#بالعربي) · [First edit](#edit-an-interview) · [AI and privacy](#ai-and-privacy) · [Build](#build-on-macos) · [Code guide](#code-guide)
+[Walk through an edit](#cut-an-interview) · [Build on macOS](#build-on-macos) · [How it works](#code-guide) · [Run the checks](#verification)
 
-## بالعربي
+## Choosing the right cut
 
-**Keywase محرّر فيديو على الماك تقدر تجمع فيه بين الشغل اليدوي والرسم والأوامر المكتوبة داخل نفس المشروع.** نبيك تقدر تفوّض جزء من المونتاج للمساعد، وتمسك التفاصيل بيدك متى ما احتجت.
+An interview guest pauses before answering. The waveform shows a gap. The transcript tells you what they said. Play the moment back and you can hear whether the pause adds weight to the answer.
 
-تخيّل إنك تسوي مونتاج لمقابلة، والضيف أعاد بداية الجواب ثلاث مرات. تقدر تضغط على الجملة في التفريغ النصّي عشان تسمعها في سياقها. وإذا طلبت من المساعد يقصّ المحاولات الزايدة، تقدر بعدها تضبط بداية اللقطة بيدك عشان ترجع الوقفة اللي عطت الجواب وزنه.
+Keywase brings those three views of the same moment together. Click a phrase to cue playback, audition a suggested cut, and decide which pauses to keep. You can make several cuts in one pass and still adjust a single join by hand.
 
-ولو تبي تعرّف بالضيف، ارسم مستطيل على الفيديو في المكان اللي تبيه، واختر تصميم من **Lower Thirds**. تقدر تصحّح الاسم، وتحرك البطاقة، وتقصّر مدتها من التايملاين. جرّب تحفظ المشروع وتفتحه مرة ثانية وتغيّر مسمّى الضيف. هذي التفاصيل هي اللي نبي تظل بيدك مهما اختصر البرنامج عليك من خطوات.
+For a title, the quickest way to explain where a name belongs is to draw a box over the shot. Keywase can use that layout to build a title whose text, shapes, animation, and timing you can revise separately. If the guest asks for a new job title the day before delivery, you can correct the wording and keep the animation you already timed.
 
-التفريغ بالعربي يشتغل على جهازك بعد تنزيل النموذج أول مرة. إذا استخدمت مساعد DeepSeek للتحليل أو القص، ممكن يرسل نص الكلام وتوقيته وصورًا مختارة من الفيديو ومعلومات عن المشروع. التحليل ممكن يشمل التسجيل الأصلي كامل حتى لو حطّيت منه ثواني في التايملاين. وطلب تنفيذ القص بشكل صريح ممكن يطبّق القصّات مباشرة.
+## Cut an interview
 
-[رؤية المنتج وتجربة الاستخدام](./KEYWASE_REFERENCE.md) · [مبادئ التطوير](./KEYWASE_BUILDING_PRINCIPLES.md)
+The screenshots follow a sample interview called *Interview.mov* and three mountain cutaways. They were captured in the running macOS app. The fictional interview uses AI-generated stills and synthesized speech.
 
-## Why the second edit matters
+### 1. Find a line by ear and by text
 
-Sometimes you know what should happen before you know exactly where to cut. Other times you can point to the right spot on the picture faster than you can describe it. Keywase lets you choose how to express each decision.
+Import the recording in **Media**, right-click it, and choose **Add to Video**. Select the clip, open **Captions**, choose **English**, and click **Transcribe Media**. Click a segment to jump to the corresponding moment in the recording.
 
-The part of **vibe coding** we carry into video editing is the short loop between describing a change, seeing it, and refining it. Here, the result of a rough cut is a set of clips on the timeline. You can inspect the joins, trim one clip, or undo the whole pass. A title built from a sketch stays in the project as text, shapes, and motion settings.
+![Captions shows the English transcript in timecoded segments beside the interview, with the current phrase highlighted](./docs/screenshots/transcript.jpg)
 
-| In the current prototype | Where we want to take it |
+In this take, select *“could barely see the valley”* in the transcript. Listen to how the guest leads into the next thought. That gives you a reference for reviewing the pauses.
+
+### 2. Listen before closing a gap
+
+Select the interview clip and choose **Silence → Analyze Selected Clip**. Adjust the level threshold, minimum pause, and speech padding. Use **Listen** to hear the edges of each proposed removal.
+
+<p align="center">
+  <img src="./docs/screenshots/silence.jpg" width="560" alt="Review silence cuts showing three proposed ranges, 3.88 seconds selected, and a Listen button for each cut">
+</p>
+
+The detector found **three intervals totaling 3.88 seconds** in this recording. It measures audio level, so it can flag a quiet word or miss a pause under music. Uncheck any interval you want to keep. Applying the selection closes those gaps across video, audio, and graphics together. One **Undo** restores the batch.
+
+### 3. Place a name card over the shot
+
+Park the playhead where the guest first speaks. Click the pencil above the viewer to enter **Sketch Mode**. The guide occupies the right side of this frame, leaving room over the mountains on the left.
+
+![Sketch Mode with a pen, shapes, arrow and text tools above the video and a row of lower third designs below it](./docs/screenshots/studio.jpg)
+
+Draw one rectangle to set the position and proportions. An optional line marks an accent. Open **Lower Thirds** and enable **Use sketch layout** to use that geometry. For this interview, we chose **Identity Card** from the ten presets, entered the guest’s name and role, and kept the preset layout.
+
+<p align="center">
+  <img src="./docs/screenshots/titles.jpg" width="740" alt="Lower Third Library with ten designs and Identity Card selected for Elias Hart, Mountain Guide">
+</p>
+
+Choose **Add to Graphics**. The title gets its own timeline item. Select it to edit the name, description, accent color, type, and motion. Drag its edge to end the card before the next shot.
+
+![Keywase’s title inspector showing editable text and styling for the selected graphic, with its duration visible above the video track](./docs/screenshots/hero.jpg)
+
+### 4. Time a sound cue
+
+Place the playhead at the start of the name card. Open **Audio**, preview an effect, and click **+** to add it at that position. The short block under the interview is a separate audio clip. Adjust its gain and timing while listening to the speaker.
+
+![Audio panel showing the built-in sound library, the interview waveform, the title, and a short cue underneath](./docs/screenshots/sound.jpg)
+
+### 5. Save the project and export the movie
+
+Save a `.keywase` project to keep the edit decisions, graphic layers, and media references. Keep the original media accessible when moving a project. Use **Export** to create a QuickTime `.mov` for playback.
+
+![A frame from the exported QuickTime movie with the guest’s finished lower third over the mountain interview](./docs/screenshots/export.jpg)
+
+*Frame from the demo export. The 28.88-second movie contains 3840 × 2160 H.264 video and AAC audio. The source shots were 1280 × 720. Keywase rendered them and the title on the 4K project canvas.*
+
+## On-device speech recognition
+
+Editing, playback, silence analysis, graphics, and movie export run locally. You can complete the walkthrough without an account or API key.
+
+| Speech setting | How Keywase transcribes your recording |
 | --- | --- |
-| Ask the assistant to inspect a recording or cut repeated takes. Fine-tune the result on the timeline. | Let the assistant work with the same selection and timing controls across more editing tasks. |
-| Sketch a name card, choose a design, and edit its motion by hand. | Move the card, shorten its duration, then ask *“Slow down just the entrance.”* The assistant should preserve the position and timing you set. |
+| English | Uses Apple’s on-device speech recognition where available, with WhisperKit as a fallback. |
+| Arabic | Uses the multilingual WhisperKit model on your Mac. |
+| Auto Detect | Uses the local multilingual model to identify the spoken language. |
 
-## Edit an interview
+The first transcription may need a network connection to download model files. [Transcription](./keywase/Transcription/) processes the recording locally. You can review the [speech engine selection](./keywase/Transcription/MultilingualTranscriptionEngine.swift) in Swift.
 
-For a first edit, pick a short recording with a repeated sentence and a few pauses. These steps use the local tools. [Build the app](#build-on-macos) first.
+## Editing controls
 
-### 1. Find the take you want
-
-Import a video, add it to the timeline, and select it. Open **Captions**, choose **Arabic**, **English**, or **Auto Detect**, then choose **Transcribe Media**. Click a transcript segment to jump to that moment. Listen to the lead-in as well as the sentence itself.
-
-### 2. Decide which pauses belong
-
-Select the clip and open **Silence**. Choose **Analyze Selected Clip** and listen around each suggested cut. Adjust **Quiet below**, **Minimum pause**, and **Speech padding** to suit the recording. Deselect the pause before the final answer if you want to keep it.
-
-Applying the selected ranges closes the gaps across video, audio, and graphics together. Check any music cues and titles that cross a cut. One **Undo** restores the batch.
-
-### 3. Sketch the guest’s name card
-
-Park the playhead where the guest first speaks. Enter **Sketch Mode** and draw one rectangle where the name should sit. Add a single line if you want an accent. Open the **Lower Third Library**, enable **Use sketch layout**, choose one of ten designs, and fill in **Name** and **Description**. Choose **Add to Graphics**.
-
-The rectangle guides placement and proportions. The design supplies the typography, shapes, and motion. Select the graphic to edit its layers, change the entrance or exit, and adjust its timing on the Graphics track. Try correcting the guest’s job title after you have timed the animation.
-
-### 4. Save the edit and deliver a movie
-
-Save a `.keywase` project to keep working. The project stores edit decisions, graphics, and references to the original media. Keep the source files accessible when you move or reopen the project.
-
-Export a QuickTime `.mov` for playback. The default project canvas is **3840 × 2160 at 25 fps**. Preview and export share the composition builder and video compositor.
-
-## Editing tools
-
-| Task | Controls in the current prototype |
+| Task | Available controls |
 | --- | --- |
-| Assemble the story | Import video, audio, and stills. Split, trim, reorder, or leave gaps. Use filmstrips and waveforms to line up a cut. |
-| Frame a shot | Set position, scale, and rotation in the inspector. Choose from five effects and five transitions. |
-| Mix sound | Layer audio, adjust gain, mute clips, and place sounds from the bundled library of 35 effects. |
-| Animate graphics | Edit text and shapes, inspect layers, and choose from ten motion presets including Slide, Draw On, and Spring. |
-| Revisit a decision | Step through clip and graphic changes in a shared undo history. Save named projects and use local autosave for recovery. |
+| Assemble a sequence | Import video, audio, and stills. Split, trim, reorder, and zoom into the timeline. Filmstrips and waveforms help align edits. |
+| Refine a shot | Change position, scale, rotation, and opacity. Choose from five video effects and five transitions. |
+| Animate a graphic | Use grouped text and shapes, ten lower third designs, and ten motion presets with entrance and exit timing. |
+| Mix audio | Layer audio clips, adjust gain, mute a clip, and choose from 35 bundled effects. |
+| Recover an edit | Undo and redo across media and graphics, save named projects, and recover from local autosaves. |
 
-## AI and privacy
+## Experiments to try
 
-### Two ways to work with the assistant
-
-Click the key icon in the command bar to save a DeepSeek API key in macOS Keychain. Select the video clip you want to discuss. Start with a question if you want to discuss an edit.
-
-> **Analysis**
->
-> Where does the guest restart the answer? Give me timestamps and compare the wording of each take. Keep this to analysis.
-
-When the assistant returns a **Cut proposal**, open **Review** to see the time range, reason, and duration of each removal. Use **Preview** to jump to an edit point and choose which suggestions to apply.
-
-> **Full-source rough cut**
->
-> سوّ مونتاج أولي من المصدر كامل. احذف المحاولات المكررة، وخلّ الوقفة قبل الجواب الأخير.
-
-An explicit request to execute a rough cut can apply edits immediately. Keywase can analyze the original recording behind a short timeline fragment. With no video selection, Keywase uses the videos on the timeline. An empty video timeline can bring all imported videos into scope. If the rough cut needs to replace a partial timeline with a new assembly, Keywase saves a recovery checkpoint first. One **Undo** restores the previous edit in the current session.
-
-### How a suggestion becomes an edit
-
-Keywase extracts speech timing, quiet intervals, and sample frames on the Mac. The planner returns proposed time ranges with reasons. Swift code checks those ranges against the available timing evidence and the current project before it applies them. If you change the timeline or graphics while a proposal is pending, Keywase asks for a fresh analysis.
-
-### What runs where
-
-| Operation | Processing and data |
+| Experiment | How to evaluate it |
 | --- | --- |
-| Editing, preview, Sketch, silence detection, and export | Run on your Mac without an API key. Silence detection measures audio level, so quiet speech and background music can affect suggestions. |
-| Transcription | English uses Apple’s on-device speech recognition where available. Arabic, automatic detection, and English fallback use WhisperKit locally. The first run may need an internet connection to download speech models. |
-| DeepSeek chat and planning | Requests can include messages, media names, timeline and selection details, timed transcript text, quiet intervals, and sampled still images. The original video and audio files stay on your Mac. |
-
-For sensitive footage, consider the **full source** when deciding whether to request cloud analysis. A still image or a transcript excerpt can reveal material outside the current cut.
+| Speech timing | Record the same short passage in Arabic and English. Compare transcript timestamps to the first audible word, especially around pauses. |
+| Silence detection | Mark the pauses you would keep by ear. Compare them with the detector’s suggestions, then repeat with background sound under the dialogue. |
+| Editable graphics | Change a guest’s description after saving and reopening the project. Check that the chosen design, entrance, and end frame survive the change. |
 
 ## Build on macOS
 
@@ -109,21 +108,21 @@ cd keywase
 open keywase.xcodeproj
 ```
 
-Select the **keywase** scheme, choose **My Mac**, and press **⌘R**. For a first run, try importing a clip, splitting it, undoing the split, and exporting a short movie. You can configure DeepSeek later from the command bar.
+Select the **keywase** scheme, choose **My Mac**, and press **⌘R**. For a first run, try importing a clip, splitting it, undoing the split, and exporting a short movie.
 
 ## Code guide
 
-Start with [EditorView.swift](./UI/EditorView.swift) to see how the SwiftUI workspace coordinates the viewer, timeline, inspector, and assistant.
+Start with [EditorView.swift](./UI/EditorView.swift) to see how the SwiftUI workspace coordinates the viewer, timeline, and inspector.
 
 | Follow a change | Where to look |
 | --- | --- |
 | Move a clip and undo it | [Timeline](./keywase/Timeline/) handles placement and track layout. [EditorCommand](./keywase/EditorCore/EditorCommand.swift) applies edits to timeline state. [EditorHistory](./keywase/EditorCore/EditorHistory.swift) records undo and redo across media and graphics. |
 | Turn a sketch into a title | [SketchLayoutIntent](./keywase/EditorCore/SketchLayoutIntent.swift) recognizes a box and an optional line. [LowerThirdBuilder](./keywase/EditorCore/LowerThirdBuilder.swift) builds grouped elements. [GraphicFrameRenderer](./keywase/Playback/GraphicFrameRenderer.swift) draws them at playback time. |
-| Turn a request into cuts | [AICommandController](./keywase/AI/AICommandController.swift) coordinates analysis and planning. [AIEditPlan](./keywase/AI/AIEditPlan.swift) defines time ranges and validation rules. [TimelineRangeRemoval](./keywase/EditorCore/TimelineRangeRemoval.swift) maps removals across tracks. |
+| Review a pause | [SilenceDetection](./keywase/EditorCore/SilenceDetection.swift) finds quiet ranges. [SilenceRemovalView](./keywase/Components/SilenceRemovalView.swift) handles listening and selection. [TimelineRangeRemoval](./keywase/EditorCore/TimelineRangeRemoval.swift) maps the chosen cuts across tracks. |
 | Reopen a project | [KeywaseProject](./keywase/Project/KeywaseProject.swift) stores versioned project data and media bookmarks. [ProjectFileStore](./keywase/Project/ProjectFileStore.swift) handles reads, writes, and recovery checkpoints. |
 | Compare preview with export | [TimelineCompositionBuilder](./keywase/Playback/TimelineCompositionBuilder.swift) assembles the composition. [EditorVideoCompositor](./keywase/Playback/EditorVideoCompositor.swift) renders frames. [TimelineExportController](./keywase/Playback/TimelineExportController.swift) writes the movie. |
 
-### Verification
+## Verification
 
 Press **⌘U** in Xcode to run the [test suite](./keywaseTests/). For the standalone editing and rendering checks, run this command at the repository root with Xcode selected as the active developer directory.
 
@@ -132,6 +131,18 @@ bash AuditChecks/run.sh
 ```
 
 The [script](./AuditChecks/run.sh) compiles a separate Swift executable for `arm64-apple-macos26.5`. It prints the temporary output directory under `RESULTS`. The [render checks](./AuditChecks/RenderChecks.swift) export real movies and inspect frames and audio levels, including a 4K export with Arabic and English graphics.
+
+### Test results for this build
+
+On the build shown above, the standalone checks passed, including rendering, audio mixing, ripple edits, undo, and 4K export. The app also completed a manual export of the sample project.
+
+**Known issue** · 18 of 19 unit tests passed on this build. The [timeline reorder test](./keywaseTests/TimelineReorderTests.swift) for inserting a clip into an existing gap failed. To reproduce the issue, run the following command.
+
+```bash
+xcodebuild test -project keywase.xcodeproj -scheme keywase \
+  -destination 'platform=macOS,arch=arm64' \
+  -only-testing:keywaseTests/TimelineReorderTests
+```
 
 ## Third-party credits
 

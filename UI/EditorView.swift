@@ -17,7 +17,6 @@ struct EditorView: View {
     @State private var previewController = MediaPlaybackController()
     @StateObject private var uiState = EditorUIState()
     @StateObject private var editorHistory = EditorHistory()
-    @StateObject private var aiCommandController = AICommandController()
     @State private var sketchController: SketchController
     @StateObject private var exportController = TimelineExportController()
     @State private var timelineController: EditorTimelineController
@@ -32,7 +31,6 @@ struct EditorView: View {
     @State private var projectMessage: String?
     @State private var showsLowerThirdSuggestions = false
     @State private var silenceReview: SilenceReviewRequest?
-    @State private var aiProposalReview: AIEditProposal?
     @State private var projectAutosaveTask: Task<Void, Never>?
     @State private var shouldRestoreTimelineOnAppear: Bool
     @State private var viewerPlaybackContext: ViewerPlaybackContext = .source
@@ -97,7 +95,6 @@ struct EditorView: View {
                     previewController.pause()
                 },
                 onSelectMedia: { mediaID in
-                    aiCommandController.showsChat = false
                     sketchController.select(nil)
                     selectTimelineMedia(mediaID)
                 },
@@ -119,13 +116,6 @@ struct EditorView: View {
         .sheet(item: $silenceReview) { request in
             SilenceRemovalView(request: request) { ranges in applySilenceCuts(ranges, request: request) }
         }
-        .sheet(item: $aiProposalReview) { proposal in
-            AIEditReviewView(
-                proposal: proposal,
-                preview: { time in scrubTimeline(to: time) },
-                apply: { cuts in applyAIEdit(cuts, proposal: proposal) }
-            )
-        }
         .sheet(isPresented: $showsLowerThirdSuggestions) {
             LowerThirdSuggestions(sketch: sketchController, time: timelineController.playheadTime,
                 canvasWidth: Double(projectSettings.canvasWidth)) {
@@ -146,7 +136,6 @@ struct EditorView: View {
             saveProjectNow()
             exportController.cancel()
             transcriptController.cancel()
-            aiCommandController.cancel()
             timelineCompositionTask?.cancel()
             timelineCompositionTask = nil
             timelineRebuildDebounceTask?.cancel()
@@ -289,7 +278,6 @@ struct EditorView: View {
             return
         }
         previewController.pause()
-        aiCommandController.showsChat = false
         timelineController.clearClipSelectionKeepingPlayhead()
         sketchController.select(id)
         scrubTimeline(to: element.startTime + min(0.84, max(0, element.duration - TimelineTime.frameDuration)))
@@ -1140,148 +1128,6 @@ struct EditorView: View {
         )
     }
 
-    private func requestAIEdit(_ command: String) {
-        let selectedVideoClip = timelineController.selectedClip.flatMap { clip in
-            clip.track == .video ? clip : nil
-        }
-        let selectedVideoIDs = Set(timelineController.selectedClips
-            .filter { $0.track == .video }.map(\.mediaID))
-        let timelineVideoIDs = Set(timelineController.clips
-            .filter { $0.track == .video }.map(\.mediaID))
-        let requestedIDs = selectedVideoIDs.isEmpty ? timelineVideoIDs : selectedVideoIDs
-        let sources = importedMedia.enumerated()
-            .filter { requestedIDs.isEmpty
-                ? $0.element.kind == .video
-                : requestedIDs.contains($0.element.id) && $0.element.kind == .video }
-            .sorted { left, right in
-                let leftStart = timelineController.clips.filter { $0.mediaID == left.element.id }
-                    .map(\.startTime).min() ?? .infinity
-                let rightStart = timelineController.clips.filter { $0.mediaID == right.element.id }
-                    .map(\.startTime).min() ?? .infinity
-                return leftStart == rightStart ? left.offset < right.offset : leftStart < rightStart
-            }
-            .map(\.element)
-        let transcriptProvider: @MainActor (MediaAsset) async throws -> MediaTranscript = { media in
-            // Editing intent must not inherit the Captions panel's manual
-            // language choice; detect the actual source speech independently.
-            try await transcriptController.transcriptForAnalysis(
-                media, language: .automatic, forceRefresh: true
-            )
-        }
-
-        aiCommandController.sendMessage(
-            command,
-            context: AIEditorAgentContext(
-                projectID: projectID,
-                clip: selectedVideoClip,
-                selectedClipCount: timelineController.selectedClipCount,
-                mediaURL: selectedVideoClip.flatMap { clip in
-                    importedMedia.first { $0.id == clip.mediaID }?.url
-                },
-                mediaLibrary: importedMedia,
-                sourceMedia: sources,
-                timeline: timelineController.projectSnapshot,
-                graphics: sketchController.document
-            ),
-            transcriptProvider: transcriptProvider,
-            applyProposal: applyAIProposal
-        )
-    }
-
-    private func reviewAIProposal() {
-        aiProposalReview = aiCommandController.proposal
-    }
-
-    private func applyAIProposal(_ proposal: AIEditProposal) -> Bool {
-        applyAIEdit(proposal.plan.cuts, proposal: proposal)
-    }
-
-    private func applyLatestAIProposal() {
-        guard let proposal = aiCommandController.proposal else { return }
-        _ = applyAIProposal(proposal)
-    }
-
-    @discardableResult
-    private func applyAIEdit(
-        _ cuts: [AIEditPlan.Cut],
-        proposal: AIEditProposal
-    ) -> Bool {
-        guard aiCommandController.appliedProposalID != proposal.id else { return false }
-        guard projectID == proposal.projectID,
-              timelineController.clips == proposal.timeline.clips,
-              sketchController.document == proposal.graphics else {
-            projectMessage = "The project changed during analysis. Nothing was changed. Analyze again."
-            return false
-        }
-        if let replacement = proposal.replacementTimeline {
-            return applyNewSourceMontage(cuts, proposal: proposal, replacement: replacement)
-        }
-        guard !proposal.sourceMediaIDs.isEmpty ||
-              timelineController.selectedClip?.id == proposal.analyzedClip.id else {
-            projectMessage = "Select the originally analyzed clip before applying these AI cuts. Nothing was changed."
-            return false
-        }
-        let applied = applyRangeRemoval(
-            cuts.map { SilenceRange(start: $0.start, end: $0.end) },
-            expectedProjectID: proposal.projectID,
-            expectedTimeline: proposal.timeline,
-            expectedGraphics: proposal.graphics,
-            label: "AI review"
-        )
-        if applied { aiCommandController.markProposalApplied(proposal) }
-        return applied
-    }
-
-    /// A source-based edit never destroys the open timeline without first
-    /// writing an independently openable project version. One Undo also
-    /// restores the exact old timeline and graphics in the running editor.
-    private func applyNewSourceMontage(
-        _ cuts: [AIEditPlan.Cut],
-        proposal: AIEditProposal,
-        replacement: TimelineProjectState
-    ) -> Bool {
-        let newGraphics = SketchDocument()
-        let result = TimelineRangeRemoval.apply(
-            cuts.map { SilenceRange(start: $0.start, end: $0.end) },
-            timeline: replacement,
-            graphics: newGraphics
-        )
-        guard result.appliedCutCount > 0 else {
-            projectMessage = "No safe cuts were available. The existing edit is unchanged."
-            return false
-        }
-        let recoveryURL: URL
-        do {
-            recoveryURL = try ProjectFileStore.checkpoint(makeProjectSnapshot())
-        } catch {
-            projectMessage = "Could not save the original project before the AI edit: \(error.localizedDescription)"
-            return false
-        }
-
-        let previousTimeline = timelineController.projectSnapshot
-        let previousGraphics = sketchController.document
-        previewController.pause()
-        isTimelineSkimming = false
-        skimRestoreTime = nil
-        viewerPlaybackContext = .timeline
-        timelineController.restore(result.timeline)
-        sketchController.restore(result.graphics)
-        editorHistory.record(undo: {
-            timelineController.restore(previousTimeline)
-            sketchController.restore(previousGraphics)
-        }, redo: {
-            timelineController.restore(result.timeline)
-            sketchController.restore(result.graphics)
-        })
-        saveProjectNow()
-        scheduleTimelineCompositionRebuild(at: result.timeline.playheadTime, resumePlayback: false)
-        projectMessage = "Created a new rough cut from the full source. "
-            + "The prior edit is saved at \(recoveryURL.path). "
-            + "Undo also restores it in this session."
-        aiCommandController.markProposalApplied(proposal)
-        return true
-    }
-
     @discardableResult
     private func applyRangeRemoval(
         _ ranges: [SilenceRange],
@@ -1541,7 +1387,6 @@ struct EditorView: View {
             timelineController: timelineController,
             previewController: previewController,
             sketchController: sketchController,
-            aiCommandController: aiCommandController,
             isTimelineContext: viewerPlaybackContext == .timeline,
             isCompositionReady: timelineCompositionTask == nil,
             projectSettings: projectSettings,
@@ -1557,10 +1402,7 @@ struct EditorView: View {
                 scrubTimeline(to: element.startTime + min(0.84, max(0, element.duration - TimelineTime.frameDuration)))
             },
             togglePlayback: toggleEditorPlayback,
-            seek: seekEditor,
-            submitAICommand: requestAIEdit,
-            reviewAIProposal: reviewAIProposal,
-            applyAIProposal: applyLatestAIProposal
+            seek: seekEditor
         )
     }
 
@@ -1568,14 +1410,7 @@ struct EditorView: View {
 
     private var inspector: some View {
         Group {
-            if aiCommandController.showsChat {
-                AIConversationPanel(
-                    controller: aiCommandController,
-                    reviewProposal: reviewAIProposal,
-                    applyProposal: applyLatestAIProposal,
-                    submit: requestAIEdit
-                )
-            } else if sketchController.selectedElement != nil {
+            if sketchController.selectedElement != nil {
                 CreativeToolPalette(
                     sketch: sketchController,
                     isTimelineReady: viewerPlaybackContext == .timeline && timelineCompositionTask == nil,
